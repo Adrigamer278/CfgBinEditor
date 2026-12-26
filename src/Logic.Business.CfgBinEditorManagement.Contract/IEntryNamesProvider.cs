@@ -6,4 +6,5 @@ public interface IEntryNamesProvider
 {
     bool TryGetError(out Exception? error);
     bool TryGetName(string game, T2bEntry entry, ValueLength length, out string? name);
+    bool TryGetName(string game, object entryValue, ValueLength length, out string? name);
 }

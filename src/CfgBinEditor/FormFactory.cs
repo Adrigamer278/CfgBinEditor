@@ -27,7 +27,7 @@ internal class FormFactory(
 
     public T2bForm CreateT2bForm(T2b config, IPluginManager pluginManager)
     {
-        return new T2bForm(config, pluginManager, this, eventBroker, t2bWriter, valueSettingsProvider);
+        return new T2bForm(config, pluginManager, this, eventBroker, t2bWriter, valueSettingsProvider, entryNamesProvider);
     }
 
     public RdbnForm CreateRdbnForm(Rdbn config, IPluginManager pluginManager)

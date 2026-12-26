@@ -98,18 +98,7 @@ public partial class T2bTreeViewForm
     {
         int beginIndex = GetBeginIndex(entry.Name);
         if (beginIndex < 0)
-        {
-            if (_gameName == LocalizationResources.GameNoneCaption)
-                return entry.Name;
-
-            if (entry.Values.Length <= 0 || entry.Values[0].Type != ValueType.Integer)
-                return entry.Name;
-
-            if (_namesProvider.TryGetName(_gameName, entry, _config.ValueLength, out string? name))
-                return name!;
-
             return entry.Name;
-        }
 
         return beginIndex == 0 ? entry.Name : entry.Name[..beginIndex];
     }
@@ -161,31 +150,13 @@ public partial class T2bTreeViewForm
 
         for (var i = 0; i < node.Entry.Values.Length; i++)
         {
-            bool isHex;
+            object value = node.Entry.Values[i].Value!;
+            string valueString = $"{value}";
 
-            SearchComparisonType comparisonType = GetComparisonType();
-            switch (comparisonType)
-            {
-                case SearchComparisonType.Hex:
-                    isHex = true;
-                    break;
-
-                case SearchComparisonType.Dec:
-                    isHex = false;
-                    break;
-
-                case SearchComparisonType.Tags:
-                    ValueSettingEntry settingEntry = _valueSettingsProvider.GetEntrySettings(GameName, node.Entry.Name, i);
-                    isHex = settingEntry.IsHex;
-                    break;
-
-                default:
-                    throw new InvalidOperationException($"Unknown value comparison type {comparisonType}.");
-            }
-
-            string valueString = GetValueString(node.Entry.Values[i].Value, node.Entry.Values[i].Type, isHex);
-
-            if (valueString.Contains(searchText))
+            if (
+                valueString.ToLower().Contains(searchText) ||
+                (_namesProvider.TryGetName(GameName, value, _config.ValueLength, out string? name) && name!.ToLower().Contains(searchText))
+            )
                 return true;
         }
 

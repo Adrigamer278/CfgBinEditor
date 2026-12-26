@@ -32,28 +32,38 @@ internal class EntryNamesProvider : IEntryNamesProvider
         if (entry.Values.Length <= 0)
             return false;
 
-        if (!_names.TryGetValue(game, out IDictionary<string, IDictionary<long, string>>? gameNames))
-            return false;
-
         if (entry.Values[0].Value is null)
             return false;
 
+        return TryGetName(game, entry.Values[0].Value!, length, out name);
+    }
+
+    public bool TryGetName(string game, object entryValue, ValueLength length, out string? name)
+    {
+        name = null;
+
+        if (!_names.TryGetValue(game, out IDictionary<string, IDictionary<long, string>>? gameNames))
+            return false;
+
+        long id;
+        switch (length)
+        {
+            case ValueLength.Int when entryValue is int intValue:
+                id = (uint)intValue;
+                break;
+
+            case ValueLength.Long when entryValue is long longValue:
+                id = longValue;
+                break;
+
+            default:
+                return false;
+        }
+
         foreach (string key in gameNames.Keys)
         {
-            switch (length)
-            {
-                case ValueLength.Int:
-                    if (gameNames[key].TryGetValue((uint)(int)entry.Values[0].Value!, out name))
-                        return true;
-
-                    break;
-
-                case ValueLength.Long:
-                    if (gameNames[key].TryGetValue((long)entry.Values[0].Value!, out name))
-                        return true;
-
-                    break;
-            }
+            if (gameNames[key].TryGetValue(id, out name))
+                return true;
         }
 
         return false;

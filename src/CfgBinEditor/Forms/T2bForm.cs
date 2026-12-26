@@ -32,8 +32,9 @@ public partial class T2bForm : Component
     private readonly IEventBroker _eventBroker;
     private readonly IT2bWriter _writer;
     private readonly IValueSettingsProvider _settingsProvider;
+    private readonly IEntryNamesProvider _entryNamesProvider;
 
-    public T2bForm(T2b config, IPluginManager pluginManager, IFormFactory formFactory, IEventBroker eventBroker, IT2bWriter writer, IValueSettingsProvider settingsProvider)
+    public T2bForm(T2b config, IPluginManager pluginManager, IFormFactory formFactory, IEventBroker eventBroker, IT2bWriter writer, IValueSettingsProvider settingsProvider, IEntryNamesProvider entryNamesProvider)
     {
         InitializeComponent(config, pluginManager, formFactory, settingsProvider);
 
@@ -41,6 +42,7 @@ public partial class T2bForm : Component
         _eventBroker = eventBroker;
         _writer = writer;
         _settingsProvider = settingsProvider;
+        _entryNamesProvider = entryNamesProvider;
 
         _encodingComboBox.SelectedItemChanged += (s, e) => ChangeEncoding(_encodingComboBox.SelectedItem?.Content);
         _gameComboBox.SelectedItemChanged += (s, e) => ChangeGame(_gameComboBox.SelectedItem.Content);
@@ -150,10 +152,12 @@ public partial class T2bForm : Component
         typeComboBox.SelectedItem = typeComboBox.Items.FirstOrDefault(x => x.Content == entryValue.Type);
         typeComboBox.SelectedItemChanged += TypeComboBox_SelectedItemChanged;
 
-        var valueTextBox = new TextBox { MaxCharacters = 1024 };
+        var valueTextBox = new ValueTextBox { MaxCharacters = 1024 };
         valueTextBox.TextChanged += ValueTextBox_TextChanged;
+        valueTextBox.HoverChanged += (s, e) => UpdateValueDisplay(valueTextBox, entry, index);
+        valueTextBox.FocusChanged += (s, e) => UpdateValueDisplay(valueTextBox, entry, index);
 
-        SetValueText(valueTextBox, entryValue, settingEntry.IsHex);
+        SetValueDisplay(valueTextBox, entry, index, settingEntry.IsHex);
 
         var actionButton = CreateValueActionButton(entryValue);
 
@@ -216,10 +220,10 @@ public partial class T2bForm : Component
 
     private void ChangeGame(LocalizedString gameName)
     {
+        _treeViewForm.GameName = gameName; // Set before updating the entry vals names
+
         if (_treeViewForm.SelectedEntry != null)
             ChangeValueSettings(gameName, _treeViewForm.SelectedEntry.Entry.Name);
-
-        _treeViewForm.GameName = gameName;
     }
 
     private void ChangeValueSettings(ValueSettingsChangedMessage message)
@@ -253,7 +257,7 @@ public partial class T2bForm : Component
             nameTextBox.Enabled = gameName != LocalizationResources.GameNoneCaption;
             SetValueNameText(nameTextBox, entrySettings.Name);
 
-            var valueTextBox = layout.Rows[i].Cells[2].Content as TextBox;
+            var valueTextBox = layout.Rows[i].Cells[2].Content as ValueTextBox;
             if (valueTextBox == null)
                 continue;
 
@@ -263,7 +267,7 @@ public partial class T2bForm : Component
 
             isHexCheckbox.Enabled = gameName != LocalizationResources.GameNoneCaption;
             SetValueIsHex(isHexCheckbox, entrySettings.IsHex);
-            SetValueText(valueTextBox, _treeViewForm.SelectedEntry.Entry.Values[i - 1], entrySettings.IsHex);
+            SetValueDisplay(valueTextBox, _treeViewForm.SelectedEntry.Entry, i - 1, entrySettings.IsHex);
         }
     }
 
@@ -387,7 +391,7 @@ public partial class T2bForm : Component
         if (rowIndex < 0)
             return;
 
-        var valueTextBox = row!.Cells[2].Content as TextBox;
+        var valueTextBox = row!.Cells[2].Content as ValueTextBox;
         if (valueTextBox == null)
             return;
 
@@ -404,7 +408,7 @@ public partial class T2bForm : Component
         SetEntryType(configEntry.Entry, rowIndex - 1, newValueType);
         SetEntryValue(configEntry.Entry, rowIndex - 1, newValue);
 
-        SetValueText(valueTextBox, newValueType, newValue, settingsEntry.IsHex);
+        SetValueDisplay(valueTextBox, configEntry.Entry, rowIndex - 1, settingsEntry.IsHex);
 
         row.Cells[3] = CreateValueActionButton(configEntry.Entry.Values[rowIndex - 1]);
     }
@@ -447,7 +451,7 @@ public partial class T2bForm : Component
         if (rowIndex < 0)
             return;
 
-        var valueTextBox = row.Cells[2].Content as TextBox;
+        var valueTextBox = row.Cells[2].Content as ValueTextBox;
         if (valueTextBox == null)
             return;
 
@@ -499,7 +503,7 @@ public partial class T2bForm : Component
         }
 
         SetEntryValue(configEntry.Entry, rowIndex - 1, randomValue);
-        SetValueText(valueTextBox, configEntry.Entry.Values[rowIndex - 1], checkBox.Checked);
+        SetValueDisplay(valueTextBox, configEntry.Entry, rowIndex - 1, checkBox.Checked);
     }
 
     private void EmptyButton_Clicked(object? sender, EventArgs e)
@@ -549,10 +553,30 @@ public partial class T2bForm : Component
 
         _settingsProvider.SetEntrySettings(GetCurrentGame(), configEntry.Entry.Name, rowIndex - 1, settingsEntry);
 
-        var valueTextBox = layout.Rows[rowIndex].Cells[2].Content as TextBox;
+        var valueTextBox = layout.Rows[rowIndex].Cells[2].Content as ValueTextBox;
 
         if (configEntry.Entry.Values[rowIndex - 1].Type is ValueType.Integer or ValueType.FloatingPoint)
-            SetValueText(valueTextBox, configEntry.Entry.Values[rowIndex - 1], checkBox.Checked);
+            SetValueDisplay(valueTextBox, configEntry.Entry, rowIndex - 1, checkBox.Checked);
+    }
+
+    private void UpdateValueDisplay(ValueTextBox valueTextBox, T2bEntry entry, int index)
+    {
+        ValueSettingEntry settingEntry = _settingsProvider.GetEntrySettings(GetCurrentGame(), entry.Name, index);
+        SetValueDisplay(valueTextBox, entry, index, settingEntry.IsHex);
+    }
+
+    private void SetValueDisplay(ValueTextBox valueTextBox, T2bEntry entry, int index, bool isHex)
+    {
+        var entryVal = entry.Values[index];
+        if (!valueTextBox.IsHovering && !valueTextBox.IsFocused &&
+            entry.Values[index].Type == ValueType.Integer &&
+            _entryNamesProvider.TryGetName(GetCurrentGame(), entryVal.Value!, _config.ValueLength, out string? name))
+        {
+            SetValueText(valueTextBox,$"{GetValueString(entryVal, isHex)} ({name!})");
+            return;
+        }
+
+        SetValueText(valueTextBox, entryVal, isHex);
     }
 
     private void SetValueNameText(TextBox nameTextBox, string text)
@@ -564,13 +588,13 @@ public partial class T2bForm : Component
 
     private void SetValueText(TextBox valueTextBox, T2bEntryValue value, bool isHex)
     {
-        SetValueText(valueTextBox, value.Type, value.Value, isHex);
+        SetValueText(valueTextBox, GetValueString(value, isHex));
     }
 
-    private void SetValueText(TextBox valueTextBox, ValueType type, object? value, bool isHex)
+    private void SetValueText(TextBox valueTextBox, string text)
     {
         valueTextBox.TextChanged -= ValueTextBox_TextChanged;
-        valueTextBox.Text = GetValueString(value, type, isHex);
+        valueTextBox.Text = text;
         valueTextBox.TextChanged += ValueTextBox_TextChanged;
     }
 
@@ -823,6 +847,11 @@ public partial class T2bForm : Component
             default:
                 throw new InvalidOperationException($"Unknown value type {type}.");
         }
+    }
+
+    private string GetValueString(T2bEntryValue entryValue, bool isHex)
+    {
+        return GetValueString(entryValue.Value, entryValue.Type, isHex);
     }
 
     private string GetValueString(object? value, ValueType type, bool isHex)

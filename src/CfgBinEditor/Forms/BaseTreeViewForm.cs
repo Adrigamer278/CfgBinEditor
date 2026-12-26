@@ -3,6 +3,7 @@ using CrossCutting.Core.Contract.EventBrokerage;
 using ImGui.Forms.Controls.Tree;
 using System.Collections.Generic;
 using CfgBinEditor.Messages;
+using System;
 
 namespace CfgBinEditor.Forms;
 
@@ -119,7 +120,18 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
 
     private void FilterTreeView()
     {
-        IList<TreeNode<TreeNode<TEntry>>> filteredNodes = FilterNodes(_fullTreeView.Nodes, _searchTextBox.Text);
+        var searchFilter = _searchTextBox.Text.ToLower();
+
+        try // easier to find stuff if hex is turned and matched as number, the filters are too strict
+        {
+            var hexAsNum = Convert.ToInt32(searchFilter);
+            if (hexAsNum != 0)
+                searchFilter = $"{hexAsNum}";
+        } catch(Exception) {};
+
+        IList<TreeNode<TreeNode<TEntry>>> filteredNodes = FilterNodes(_fullTreeView.Nodes, searchFilter);
+
+        Console.WriteLine(filteredNodes.Count);
 
         _filteredTreeView.Nodes.Clear();
         foreach (TreeNode<TreeNode<TEntry>> node in filteredNodes)
