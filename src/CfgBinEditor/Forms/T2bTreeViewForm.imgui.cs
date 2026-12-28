@@ -121,21 +121,46 @@ public partial class T2bTreeViewForm
         return beginIndex < 0 ? begIndex < 0 ? bgnIndex < 0 ? underScoreIndex : bgnIndex : begIndex : beginIndex;
     }
 
+    private string? GetEndName(string entryName)
+    {
+        int beginIndex = GetBeginIndex(entryName);
+        if (beginIndex<0)
+            return null;
+
+        string beginName = beginIndex == 0 ? entryName : entryName[..beginIndex];
+        string beginPart = beginIndex == 0 ? string.Empty : entryName[beginIndex..];
+
+        return GetEndName(beginName, beginPart);
+    }
+
+    private string GetEndName(string beginName, string beginPart)
+    {
+        if (beginName == "PTREE" || beginPart == "_")
+            return "_" + beginName;
+        else
+            return beginName + "_END";
+    }
+
     private T2bEntry? GetEndEntry(T2b config, int index, string beginName, string beginPart)
     {
-        string endName;
-        if (beginName == "PTREE" || beginPart == "_")
-            endName = "_" + beginName;
-        else
-            endName = beginName + "_END";
+        string endName = GetEndName(beginName, beginPart);
+
+        int depth = 1;
 
         for (var i = index + 1; i < config.Entries.Length; i++)
         {
-            if (config.Entries[i].Name == endName)
-                return config.Entries[i];
+            var curEntry = config.Entries[i];
+            string entryName = curEntry.Name;
+            if (entryName == endName || (entryName == beginName && curEntry.Values.Length <= 0))
+            {
+                depth--;
+                if (depth == 0)
+                    return curEntry;
+            }
 
-            if (config.Entries[i].Name == beginName && config.Entries[i].Values.Length <= 0)
-                return config.Entries[i];
+            var entryEndName = GetEndName(entryName); // only returns end name if the entry is a list begin
+            if (entryEndName == endName)
+                depth++;
         }
 
         return null;

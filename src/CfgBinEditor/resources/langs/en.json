@@ -87,6 +87,15 @@
   "CfgBin.Entry.Add.Dialog.Caption": "Enter entry name:",
   "CfgBin.Entry.Add.Error.Caption": "Entry name was empty.",
 
+  // Cfg Entry Move Up
+  "CfgBin.Entry.MoveUp.Caption": "Move up",
+
+  // Cfg Entry Move Down
+  "CfgBin.Entry.MoveDown.Caption": "Move down",
+
+  // Cfg Entry Replacement
+  "CfgBin.Entry.Replace.Caption": "Replace",
+
   // Cfg Entry Duplication
   "CfgBin.Entry.Duplicate.Caption": "Duplicate",
 

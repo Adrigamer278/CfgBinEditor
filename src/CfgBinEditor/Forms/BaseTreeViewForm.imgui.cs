@@ -22,6 +22,7 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
     private Button _addRootButton;
     private Button _importRootButton;
     private Button _exportRootButton;
+    private Button _replaceRootButton;
 
     private StackLayout _searchLayout;
     private StackLayout _mainLayout;
@@ -32,14 +33,20 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
     private ContextMenu _treeViewContextMenu;
     private MenuBarButton _addButton;
     private MenuBarButton _duplicateButton;
+    private MenuBarButton _replaceButton;
     private MenuBarButton _removeButton;
+    private MenuBarButton _moveUpButton;
+    private MenuBarButton _moveDownButton;
     private MenuBarButton _importButton;
     private MenuBarButton _exportButton;
 
     private ContextMenu _filteredTreeViewContextMenu;
     private MenuBarButton _filteredAddButton;
     private MenuBarButton _filteredDuplicateButton;
+    private MenuBarButton _filteredReplaceButton;
     private MenuBarButton _filteredRemoveButton;
+    private MenuBarButton _filteredMoveUpButton;
+    private MenuBarButton _filteredMoveDownButton;
     private MenuBarButton _filteredImportButton;
     private MenuBarButton _filteredExportButton;
 
@@ -54,6 +61,7 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
         _addRootButton = new Button { Text = GetRootButtonCaption(), Width = SizeValue.Parent };
         _importRootButton = new Button { Text = LocalizationResources.CfgBinEntryImportCaption, Width = SizeValue.Parent };
         _exportRootButton = new Button { Text = LocalizationResources.CfgBinEntryExportCaption, Width = SizeValue.Parent };
+        _replaceRootButton = new Button { Text = LocalizationResources.CfgBinEntryReplaceCaption, Width = SizeValue.Parent };
 
         _fullTreeView = new TreeView<TEntry>();
         _filteredTreeView = new TreeView<TreeNode<TEntry>>();
@@ -62,7 +70,10 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
 
         _addButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryAddCaption };
         _duplicateButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryDuplicateCaption };
+        _replaceButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryReplaceCaption };
         _removeButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryRemoveCaption };
+        _moveUpButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryMoveUpCaption };
+        _moveDownButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryMoveDownCaption };
         _importButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryImportCaption };
         _exportButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryExportCaption };
         _treeViewContextMenu = new ContextMenu
@@ -71,7 +82,11 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
             {
                 _addButton,
                 _duplicateButton,
+                _replaceButton,
                 _removeButton,
+                _splitter,
+                _moveUpButton,
+                _moveDownButton,
                 _splitter,
                 _importButton,
                 _exportButton
@@ -80,7 +95,10 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
 
         _filteredAddButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryAddCaption };
         _filteredDuplicateButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryDuplicateCaption };
+        _filteredReplaceButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryReplaceCaption };
         _filteredRemoveButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryRemoveCaption };
+        _filteredMoveUpButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryMoveUpCaption };
+        _filteredMoveDownButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryMoveDownCaption };
         _filteredImportButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryImportCaption };
         _filteredExportButton = new MenuBarButton { Text = LocalizationResources.CfgBinEntryExportCaption };
         _filteredTreeViewContextMenu = new ContextMenu
@@ -89,7 +107,12 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
             {
                 _filteredAddButton,
                 _filteredDuplicateButton,
+                _filteredReplaceButton,
                 _filteredRemoveButton,
+                _splitter,
+                _filteredMoveUpButton,
+                _filteredMoveDownButton,
+                _splitter,
                 _filteredImportButton,
                 _filteredExportButton
             }
@@ -126,7 +149,8 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry>
                     Items =
                     {
                         _importRootButton,
-                        _exportRootButton
+                        _exportRootButton,
+                        _replaceRootButton
                     }
                 },
                 _fullTreeView

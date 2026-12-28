@@ -81,7 +81,7 @@ public partial class MainForm
 
         _mainMenuBar.Items.Add(_fileMenuItem);
         _mainMenuBar.Items.Add(_settingsMenuItem);
-        _mainMenuBar.Items.Add(_infoMenuButton);
+        //_mainMenuBar.Items.Add(_infoMenuButton);
 
         _operationBarLayout.Items.Add(_saveBtn);
         _operationBarLayout.Items.Add(_saveAllBtn);

@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using ValueType = Logic.Domain.Level5Management.Contract.DataClasses.ValueType;
 
 namespace CfgBinEditor.Forms;
@@ -60,7 +61,7 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
 
     protected override bool HasSearchSettings()
     {
-        return true;
+        return false; // >>i<< dont need this lowkey
     }
 
     protected override async void ShowSearchSettings()
@@ -129,8 +130,32 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
         RaiseSuccessStatus();
     }
 
-    private void AddNodesToTree(TreeNode<T2bNode>? parentNode, int index, int count)
+    private void AddNodesToTree(TreeNode<T2bNode>? parentNode, int index, int count,IList<TreeNode<T2bNode>>? nodes = null)
     {
+        if (nodes is null)
+        {
+            if (parentNode is null)
+                nodes = GetRootNodes();
+            else
+            {
+                bool isNested = IsNestedNode(parentNode.Data.Entry.Name);
+                nodes = isNested ? parentNode.Nodes : GetNeighbourNodes(parentNode);
+
+                if (isNested && count>0)
+                    parentNode.IsExpanded = true;
+            }
+        }
+
+        // to keep the order
+        int idx = 0;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (_config.Entries.IndexOf(nodes[i].Data.Entry) > index)
+                break;
+            
+            idx++;
+        }
+
         int endIndex = index + count;
         while (index < endIndex)
         {
@@ -139,28 +164,11 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
 
             index++;
 
-            IList<TreeNode<T2bNode>> nodes;
-            if (parentNode == null)
-            {
-                nodes = GetRootNodes();
-                nodes.Add(newNode);
-            }
-            else
-            {
-                bool isNested = IsNestedNode(parentNode.Data.Entry.Name);
-                nodes = isNested ? parentNode.Nodes : GetNeighbourNodes(parentNode);
-
-                if (isNested)
-                {
-                    nodes.Add(newNode);
-                    parentNode.IsExpanded = true;
-                }
-                else
-                    nodes.Insert(nodes.IndexOf(parentNode) + 1, newNode);
-            }
-
-            AdjustNodeNames(nodes);
+            nodes.Insert(idx, newNode);
+            idx++;
         }
+
+        AdjustNodeNames(nodes);
     }
 
     protected override bool CanDuplicate(TreeNode<T2bNode> node)
@@ -185,6 +193,86 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
         RaiseTreeChanged();
     }
 
+    protected override bool CanReplace(TreeNode<T2bNode>? node)
+    {
+        return true;
+    }
+
+    protected override async void ReplaceNode(TreeNode<T2bNode>? node)
+    {
+        string? fileToImport = await PromptJsonFile(GetImportDirectory());
+        if (fileToImport is null)
+            return;
+
+        T2bEntry[]? entries = await ReadFileEntries(fileToImport);
+        if (entries is null)
+            return;
+
+        if (node is null)
+        {
+            var rootNodes = GetRootNodes();
+            rootNodes.Clear();
+
+            _config.Entries = entries;
+
+            AddNodesToTree(null, 0, entries.Length, rootNodes);
+
+            UpdateTreeView();
+            RaiseTreeChanged();
+            RaiseSuccessStatus();
+
+            return;
+        }
+
+        int entryIdx = _config.Entries.IndexOf(node.Data.Entry);
+        ReplaceEntry(node.Data.Entry, entries);
+
+        // Remove node entry
+        IList<TreeNode<T2bNode>> nodes = GetNeighbourNodes(node);
+        nodes.Remove(node);
+
+        // Add the new ones
+        AddNodesToTree(null, entryIdx, entries.Length, nodes);
+
+        UpdateTreeView();
+        RaiseTreeChanged();
+        RaiseSuccessStatus();
+    }
+
+    protected override bool CanMoveUp(TreeNode<T2bNode> node)
+    {
+        // ass but works
+        /*Console.WriteLine(GetNeighbourNodes(node).Count);
+
+        for (int i=0; i<GetNeighbourNodes(node).Count; i++)
+        {
+            Console.WriteLine(GetNeighbourNodes(node)[i].Text);
+        }
+
+        Console.WriteLine(GetNeighbourNodes(node).IndexOf(node));*/
+        return GetNeighbourNodes(node).IndexOf(node)>=1;
+    }
+
+    protected override void MoveUpNode(TreeNode<T2bNode> node)
+    {
+        var nodeGroup = GetNeighbourNodes(node);
+        var nodeUp = nodeGroup[nodeGroup.IndexOf(node)-1];
+        SwapNodes(nodeUp, node);
+    }
+
+    protected override bool CanMoveDown(TreeNode<T2bNode> node)
+    {
+        var nodeGroup = GetNeighbourNodes(node);
+        return nodeGroup.IndexOf(node)<nodeGroup.Count-1;
+    }
+
+    protected override void MoveDownNode(TreeNode<T2bNode> node)
+    {
+        var nodeGroup = GetNeighbourNodes(node);
+        var nodeDown = nodeGroup[nodeGroup.IndexOf(node)+1];
+        SwapNodes(nodeDown, node);
+    }
+
     protected override bool CanRemove(TreeNode<T2bNode> node)
     {
         return true;
@@ -204,17 +292,12 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
         RaiseTreeChanged();
     }
 
-    protected override bool CanImport(TreeNode<T2bNode>? parentNode)
-    {
-        return true;
-    }
-
-    protected override async void Import(TreeNode<T2bNode>? parentNode)
+    private async Task<string?> PromptJsonFile(string? initialDirectory)
     {
         // Select json file
         var ofd = new WindowsOpenFileDialog
         {
-            InitialDirectory = GetImportDirectory(),
+            InitialDirectory = initialDirectory,
             Filters =
             {
                 new FileFilter(LocalizationResources.FileOpenJsonFilterCaption, "json")
@@ -223,20 +306,23 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
 
         DialogResult result = await ofd.ShowAsync();
         if (result != DialogResult.Ok)
-            return;
+            return null;
 
+        return ofd.Files[0];
+    }
+
+    private async Task<T2bEntry[]?> ReadFileEntries(string filePath)
+    {
         // Read entries from file
-        await using Stream importStream = File.OpenRead(ofd.Files[0]);
+        await using Stream importStream = File.OpenRead(filePath);
         using StreamReader reader = new StreamReader(importStream);
 
         string importJson = await reader.ReadToEndAsync();
-        T2bEntry[]? entries = JsonSerializer.Deserialize(importJson, T2bEntriesJsonContext.Default.T2bEntryArray);
+        var entries = JsonSerializer.Deserialize(importJson, T2bEntriesJsonContext.Default.T2bEntryArray);
 
         if (entries is null)
-            return;
+            return null;
 
-        // Add entries to config
-        int newEntryIndex = AllocateEntries(parentNode, entries.Length);
         for (var i = 0; i < entries.Length; i++)
         {
             foreach (T2bEntryValue value in entries[i].Values)
@@ -285,9 +371,31 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
                         throw new InvalidOperationException($"Unknown value length {_config.ValueLength}.");
                 }
             }
-
-            _config.Entries[newEntryIndex + i] = entries[i];
         }
+
+        return entries;
+    }
+
+    protected override bool CanImport(TreeNode<T2bNode>? parentNode)
+    {
+        return true;
+    }
+
+    protected override async void Import(TreeNode<T2bNode>? parentNode)
+    {
+        string? fileToImport = await PromptJsonFile(GetImportDirectory());
+        if (fileToImport is null)
+            return;
+
+        T2bEntry[]? entries = await ReadFileEntries(fileToImport);
+
+        if (entries is null)
+            return;
+
+        // Add entries to config
+        int newEntryIndex = AllocateEntries(parentNode, entries.Length);
+        for (var i = 0; i < entries.Length; i++)
+            _config.Entries[newEntryIndex + i] = entries[i];
 
         // Add nodes
         AddNodesToTree(parentNode, newEntryIndex, entries.Length);
@@ -407,9 +515,80 @@ public partial class T2bTreeViewForm : BaseTreeViewForm<T2b, T2bNode>
         _config.Entries = newEntries;
     }
 
+    private void SwapNodes(TreeNode<T2bNode> node1, TreeNode<T2bNode> node2)
+    {
+        if (node1==node2)
+            return;
+
+        int node1Start = Array.IndexOf(_config.Entries, node1.Data.Entry);
+        int node2Start = Array.IndexOf(_config.Entries, node2.Data.Entry);
+
+        if (node1Start > node2Start) // node1 starts after so for easy stuff just make node1 always be the one before node2
+        {
+            SwapNodes(node2,node1);
+            return;
+        }
+
+        IList<TreeNode<T2bNode>> node1Group = GetNeighbourNodes(node1);
+        IList<TreeNode<T2bNode>> node2Group = GetNeighbourNodes(node2);
+
+        int node1End = node1.Data.EndEntry is null ? node1Start + 1 : Array.IndexOf(_config.Entries, node1.Data.EndEntry) + 1;
+        int node2End = node2.Data.EndEntry is null ? node2Start + 1 : Array.IndexOf(_config.Entries, node2.Data.EndEntry) + 1;
+        
+        var newEntries = new T2bEntry[_config.Entries.Length];
+
+        int node1EntrySize = node1End-node1Start;
+        int node2EntrySize = node2End-node2Start;
+        int entriesBetweenNodes = node2Start-node1End;
+        
+        Array.Copy(_config.Entries, 0, newEntries, 0, node1Start); // everything before node1
+        Array.Copy(_config.Entries, node2Start, newEntries, node1Start, node2EntrySize); // add node2 content
+        
+        if (entriesBetweenNodes>0)
+            Array.Copy(_config.Entries, node1End, newEntries, node1Start+node2EntrySize, entriesBetweenNodes); // entries between node1 and node2
+
+        Array.Copy(_config.Entries, node1Start, newEntries, node1Start+node2EntrySize+entriesBetweenNodes, node1EntrySize); // add node1 content
+        Array.Copy(_config.Entries, node2End, newEntries, node2End, _config.Entries.Length-node2End); // add everything after node 2
+
+        int node1Idx = node1Group.IndexOf(node1);
+        int node2Idx = node2Group.IndexOf(node2);
+
+        node1Group[node1Idx] = node2;
+        node2Group[node2Idx] = node1;
+
+        _config.Entries = newEntries;
+        
+        AdjustNodeNames(node1Group);
+        AdjustNodeNames(node2Group);
+
+        UpdateTreeView();
+        RaiseTreeChanged();
+    }
+
+    private void ReplaceEntry(T2bEntry entry, T2bEntry[] replacementEntries)
+    {
+        // Re-allocate new entry array
+        TreeNode<T2bNode> node = _entryNodeLookup[entry];
+
+        int newEntriesAmmo = replacementEntries.Length;
+        int entryIndex = Array.IndexOf(_config.Entries, node.Data.Entry);
+        int entryEndIndex = node.Data.EndEntry is null ? entryIndex + 1 : Array.IndexOf(_config.Entries, node.Data.EndEntry) + 1;
+        
+        var newEntries = new T2bEntry[_config.Entries.Length - (entryEndIndex - entryIndex) + newEntriesAmmo];
+
+        Array.Copy(_config.Entries, 0, newEntries, 0, entryIndex); // prev entries
+        Array.Copy(replacementEntries, 0, newEntries, entryIndex, newEntriesAmmo); // attach entries
+        Array.Copy(_config.Entries, entryEndIndex, newEntries, entryIndex + newEntriesAmmo, _config.Entries.Length - entryEndIndex); // entries after the one replaced
+
+        _config.Entries = newEntries;
+    }
+
     private IList<TreeNode<T2bNode>> GetNeighbourNodes(TreeNode<T2bNode>? node)
     {
-        return node?.Parent?.Nodes ?? GetRootNodes();
+        if (node?.Parent?.Data is not null)
+            return node.Parent.Nodes;
+        
+        return GetRootNodes();
     }
 
     private int CountEntries(TreeNode<T2bNode> node)

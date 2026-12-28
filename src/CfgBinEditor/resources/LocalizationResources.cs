@@ -75,6 +75,9 @@ internal class LocalizationResources
     public static LocalizedString CfgBinEntrySearchDec => LocalizedString.FromId("CfgBin.Entry.Search.Comparison.Dec");
     public static LocalizedString CfgBinEntrySearchTags => LocalizedString.FromId("CfgBin.Entry.Search.Comparison.Tags");
 
+    public static LocalizedString CfgBinEntryMoveUpCaption => LocalizedString.FromId("CfgBin.Entry.MoveUp.Caption");
+    public static LocalizedString CfgBinEntryMoveDownCaption => LocalizedString.FromId("CfgBin.Entry.MoveDown.Caption");
+    public static LocalizedString CfgBinEntryReplaceCaption => LocalizedString.FromId("CfgBin.Entry.Replace.Caption");
     public static LocalizedString CfgBinEntryDuplicateCaption => LocalizedString.FromId("CfgBin.Entry.Duplicate.Caption");
     public static LocalizedString CfgBinEntryRemoveCaption => LocalizedString.FromId("CfgBin.Entry.Remove.Caption");
     public static LocalizedString CfgBinEntryImportCaption => LocalizedString.FromId("CfgBin.Entry.Import.Caption");

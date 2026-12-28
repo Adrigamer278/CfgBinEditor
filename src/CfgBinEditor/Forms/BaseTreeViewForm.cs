@@ -28,6 +28,9 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
         _exportRootButton.Clicked += (s, e) => Export(null);
         _exportRootButton.Enabled = CanExport(null);
 
+        _replaceRootButton.Clicked += (s, e) => ReplaceNode(null);
+        _replaceRootButton.Enabled = CanReplace(null);
+
         _searchSettingsButton.Clicked += (s, e) => ShowSearchSettings();
 
         _fullTreeView.SelectedNodeChanged += (s, e) => ChangeEntry(_fullTreeView.SelectedNode?.Data);
@@ -39,8 +42,17 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
         _duplicateButton.Clicked += (s, e) => DuplicateNode(_fullTreeView.SelectedNode);
         _filteredDuplicateButton.Clicked += (s, e) => DuplicateNode(_filteredTreeView.SelectedNode.Data);
 
+        _replaceButton.Clicked += (s, e) => ReplaceNode(_fullTreeView.SelectedNode);
+        _filteredReplaceButton.Clicked += (s, e) => ReplaceNode(_filteredTreeView.SelectedNode.Data);
+
         _removeButton.Clicked += (s, e) => RemoveNode(_fullTreeView.SelectedNode);
         _filteredRemoveButton.Clicked += (s, e) => RemoveNode(_filteredTreeView.SelectedNode.Data);
+
+        _moveUpButton.Clicked += (s, e) => MoveUpNode(_fullTreeView.SelectedNode);
+        _filteredMoveUpButton.Clicked += (s, e) => MoveUpNode(_filteredTreeView.SelectedNode.Data);
+
+        _moveDownButton.Clicked += (s, e) => MoveDownNode(_fullTreeView.SelectedNode);
+        _filteredMoveDownButton.Clicked += (s, e) => MoveDownNode(_filteredTreeView.SelectedNode.Data);
 
         _importButton.Clicked += (s, e) => Import(_fullTreeView.SelectedNode);
         _filteredImportButton.Clicked += (s, e) => Import(_filteredTreeView.SelectedNode.Data);
@@ -68,7 +80,10 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
     {
         _addButton.Enabled = CanAdd(_fullTreeView.SelectedNode);
         _duplicateButton.Enabled = CanDuplicate(_fullTreeView.SelectedNode);
+        _replaceButton.Enabled = CanReplace(_fullTreeView.SelectedNode);
         _removeButton.Enabled = CanRemove(_fullTreeView.SelectedNode);
+        _moveUpButton.Enabled = CanMoveUp(_fullTreeView.SelectedNode);
+        _moveDownButton.Enabled = CanMoveDown(_fullTreeView.SelectedNode);
         _importButton.Enabled = CanImport(_fullTreeView.SelectedNode);
         _exportButton.Enabled = CanExport(_fullTreeView.SelectedNode);
     }
@@ -77,7 +92,10 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
     {
         _filteredAddButton.Enabled = CanAdd(_filteredTreeView.SelectedNode.Data);
         _filteredDuplicateButton.Enabled = CanDuplicate(_filteredTreeView.SelectedNode.Data);
+        _filteredReplaceButton.Enabled = CanReplace(_filteredTreeView.SelectedNode.Data);
         _filteredRemoveButton.Enabled = CanRemove(_filteredTreeView.SelectedNode.Data);
+        _filteredMoveUpButton.Enabled = CanMoveUp(_filteredTreeView.SelectedNode.Data);
+        _filteredMoveDownButton.Enabled = CanMoveDown(_filteredTreeView.SelectedNode.Data);
         _filteredImportButton.Enabled = CanImport(_filteredTreeView.SelectedNode.Data);
         _filteredExportButton.Enabled = CanExport(_filteredTreeView.SelectedNode.Data);
     }
@@ -92,6 +110,15 @@ public abstract partial class BaseTreeViewForm<TConfig, TEntry> : Component wher
 
     protected abstract bool CanAdd(TreeNode<TEntry>? parentNode);
     protected abstract void AddNode(TreeNode<TEntry>? parentNode);
+
+    protected abstract bool CanReplace(TreeNode<TEntry>? node);
+    protected abstract void ReplaceNode(TreeNode<TEntry>? node);
+
+    protected abstract bool CanMoveUp(TreeNode<TEntry> node);
+    protected abstract void MoveUpNode(TreeNode<TEntry> node);
+
+    protected abstract bool CanMoveDown(TreeNode<TEntry> node);
+    protected abstract void MoveDownNode(TreeNode<TEntry> node);
 
     protected abstract bool CanDuplicate(TreeNode<TEntry> node);
     protected abstract void DuplicateNode(TreeNode<TEntry> node);

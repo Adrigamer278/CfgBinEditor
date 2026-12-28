@@ -138,6 +138,36 @@ public partial class RdbnTreeViewForm : BaseTreeViewForm<Rdbn, object>
         RaiseTreeChanged();
     }
 
+    protected override bool CanReplace(TreeNode<object>? node)
+    {
+        return false;
+    }
+
+    protected override void ReplaceNode(TreeNode<object>? node)
+    {
+        
+    }
+
+    protected override bool CanMoveUp(TreeNode<object> node)
+    {
+        return false;
+    }
+
+    protected override void MoveUpNode(TreeNode<object> node)
+    {
+        
+    }
+
+    protected override bool CanMoveDown(TreeNode<object> node)
+    {
+        return false;
+    }
+
+    protected override void MoveDownNode(TreeNode<object> node)
+    {
+        
+    }
+
     protected override bool CanRemove(TreeNode<object> node)
     {
         return true;

@@ -87,6 +87,15 @@
   "CfgBin.Entry.Add.Dialog.Caption": "Introduzca el nombre de la entrada:",
   "CfgBin.Entry.Add.Error.Caption": "El nombre de la entrada no puede estar vacío.",
 
+  // Cfg Entry Move Up
+  "CfgBin.Entry.MoveUp.Caption": "Mover arriba",
+
+  // Cfg Entry Move Down
+  "CfgBin.Entry.MoveDown.Caption": "Mover abajo",
+
+  // Cfg Entry Replacement
+  "CfgBin.Entry.Replace.Caption": "Reemplazar",
+
   // Cfg Entry Duplication
   "CfgBin.Entry.Duplicate.Caption": "Duplicar",
 

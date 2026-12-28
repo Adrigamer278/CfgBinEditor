@@ -71,7 +71,7 @@ public partial class MainForm : Form
 
         _tabControl.SelectedPageChanged += (s, e) => UpdateSaveButtons();
 
-        _fileOpenMenuItem.Clicked += (s, e) => OpenFile();
+        _fileOpenMenuItem.Clicked += (s, e) => OpenFiles();
 
         _saveBtn.Clicked += (s, e) => SaveTabPage(_tabControl.SelectedPage);
         _saveAllBtn.Clicked += (s, e) => SaveAllTabPages();
@@ -220,7 +220,7 @@ public partial class MainForm : Form
         _saveAllBtn.Enabled = _tabControl.Pages.Any(p => p.HasChanges);
     }
 
-    private async void OpenFile()
+    private async Task<string[]?> PromptOpenFiles(bool allowMultiple = false)
     {
         var ofd = new WindowsOpenFileDialog
         {
@@ -229,21 +229,40 @@ public partial class MainForm : Form
             Filters =
             {
                 new FileFilter(LocalizationResources.FileOpenCfgBinFilterCaption, "cfg.bin")
-            }
+            },
+            Multiselect = allowMultiple
         };
 
         DialogResult result = await ofd.ShowAsync();
         if (result != DialogResult.Ok)
         {
             SetStatus(LocalizationResources.FileOpenCancel, LabelStatus.Error);
-            return;
+            return null;
         }
 
         SetLoadDirectory(Path.GetDirectoryName(ofd.Files[0]), _settingsProvider);
 
-        bool wasOpened = OpenFile(ofd.Files[0]);
+        return ofd.Files;
+    }
+
+    private async void OpenFile()
+    {
+        var fileList = await PromptOpenFiles();
+        if (fileList is null)
+            return;
+
+        bool wasOpened = OpenFile(fileList[0]);
         if (wasOpened)
             SetStatus(string.Empty, LabelStatus.None);
+    }
+
+    private async void OpenFiles()
+    {
+        var fileList = await PromptOpenFiles(true);
+        if (fileList is null)
+            return;
+
+        OpenFiles(fileList);
     }
 
     private void OpenFiles(string[] files)
